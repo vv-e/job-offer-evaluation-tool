@@ -1,0 +1,9 @@
+{
+    "Company_name": "Amazon",
+    "Base_pay": 90000,
+    "Bonus": 5000,
+    "Health_coverage": true,
+    "PTO_days": 20,
+    "Role":"full",
+    "Remote_policy": "hybrid"
+}
