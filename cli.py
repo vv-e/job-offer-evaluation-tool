@@ -4,7 +4,7 @@ import json
 from Offer import Offer # teammate provided code
 from scoring import calculate_score # teammate provided code
 
-def format_score(offer: Dict[str, Any], score: float) -> None:
+def format_score(offer: Offer, score: float) -> None:
     """Print single offer score to terminal temporarily."""
     company = offer.Company_name or "Unknown Company"
     role = offer.Role or "Unknown Role"
