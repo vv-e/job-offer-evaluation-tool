@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Job Offer Evaluation Tool</title>
+  <style>
+    :root { color-scheme: light; --ink:#17202d; --muted:#606b79; --line:#d7dce3; --soft:#f5f7fa; --blue:#2457c5; --green:#19734b; --red:#b42318; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:#fff; font:15px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    button,input,select { font:inherit; }
+    button { cursor:pointer; }
+    .topbar { height:58px; display:flex; align-items:center; gap:12px; padding:0 max(20px, calc((100vw - 1280px)/2)); border-bottom:1px solid var(--line); font-size:18px; font-weight:700; }
+    .brand-icon { width:25px; height:29px; display:grid; place-items:center; border:1.5px solid var(--ink); border-radius:4px; font-size:17px; }
+    main { width:min(1280px, calc(100% - 36px)); margin:26px auto 60px; }
+    .page-heading { margin-bottom:22px; }
+    h1 { margin:0 0 5px; font-size:clamp(25px, 3vw, 34px); letter-spacing:-.025em; }
+    .subtitle { margin:0; color:var(--muted); font-size:16px; }
+    .workspace { display:grid; grid-template-columns:minmax(320px, .75fr) minmax(0, 1.35fr); gap:20px; align-items:start; }
+    .panel { border:1px solid var(--line); border-radius:10px; background:#fff; }
+    .panel-head { padding:16px 18px 12px; }
+    .panel-head h2 { margin:0 0 4px; font-size:18px; }
+    .panel-head p { margin:0; color:var(--muted); }
+    .form-body { padding:0 18px 18px; }
+    .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .field { min-width:0; }
+    .field.wide { grid-column:1/-1; }
+    .field label { display:block; margin-bottom:5px; font-weight:600; font-size:13px; }
+    .field input,.field select { display:block; width:100%; height:42px; border:1px solid #b9c1ca; border-radius:6px; padding:8px 10px; color:var(--ink); background:#fff; }
+    .field input:focus,.field select:focus { outline:2px solid #a9c2ff; border-color:var(--blue); }
+    .field small { display:block; margin-top:4px; color:var(--muted); font-size:12px; }
+    .currency-wrap { position:relative; }
+    .currency-wrap span { position:absolute; left:11px; top:9px; color:var(--muted); }
+    .currency-wrap input { padding-left:26px; }
+    .primary,.secondary,.icon-button { min-height:40px; border-radius:6px; padding:8px 13px; font-weight:650; }
+    .primary { border:1px solid var(--blue); color:#fff; background:var(--blue); }
+    .primary:hover { background:#1847a9; }
+    .secondary { border:1px solid #aeb7c2; color:var(--ink); background:#fff; }
+    .secondary:hover { background:var(--soft); }
+    .form-actions { display:flex; gap:9px; margin-top:15px; }
+    .form-actions button { flex:1; }
+    .info-box { margin-top:14px; padding:11px 12px; border:1px solid var(--line); border-radius:7px; background:var(--soft); color:#414c59; font-size:13px; }
+    .info-box strong { color:var(--ink); }
+    .results-head { display:flex; justify-content:space-between; align-items:start; gap:12px; }
+    .results-actions { display:flex; gap:8px; align-items:center; }
+    .icon-button { min-height:36px; padding:5px 9px; border:1px solid var(--line); color:var(--ink); background:white; }
+    .table-wrap { overflow-x:auto; padding:0 14px 14px; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th,td { border:1px solid var(--line); padding:10px 9px; text-align:center; min-width:105px; }
+    th:first-child,td:first-child { min-width:156px; text-align:left; }
+    thead th { background:#f7f8fa; font-weight:700; }
+    .company-name { display:block; font-weight:700; }
+    .company-role { display:block; color:var(--muted); font-size:12px; font-weight:400; }
+    .score-cell { font-size:17px; font-weight:750; white-space:nowrap; }
+    .score-cell small { color:var(--muted); font-size:12px; font-weight:500; }
+    .score-track { height:7px; width:100%; margin-top:6px; overflow:hidden; border:1px solid #adb6c0; border-radius:10px; background:#fff; }
+    .score-track span { display:block; height:100%; background:#7b8da7; }
+    .recommended { background:#f1f8f4; }
+    .recommended-badge { display:inline-block; margin-top:4px; padding:1px 6px; border-radius:12px; color:var(--green); background:#e5f5ec; font-size:10px; font-weight:700; }
+    .weight-row { display:grid; grid-template-columns:minmax(125px,1fr) minmax(100px,1.5fr) 76px; gap:12px; align-items:center; padding:11px 0; border-bottom:1px solid #edf0f3; }
+    .weight-row label { font-size:13px; font-weight:650; }
+    input[type=range] { width:100%; accent-color:var(--blue); }
+    .weight-number { display:flex; align-items:center; gap:4px; }
+    .weight-number input { width:55px; height:34px; border:1px solid var(--line); border-radius:5px; padding:4px; }
+    .weight-settings { display:none; padding:16px 18px; border-top:1px solid var(--line); }
+    .weight-settings.open { display:block; }
+    .weight-summary { display:flex; justify-content:space-between; align-items:center; margin:12px 0; font-weight:750; }
+    #weightTotal.valid { color:var(--green); }
+    #weightTotal.invalid { color:var(--red); }
+    #weightMessage { min-height:20px; margin:0 0 8px; color:var(--muted); font-size:13px; }
+    #weightMessage.error { color:var(--red); }
+    .weight-json { margin:8px 0 0; padding:10px; overflow:auto; border-radius:6px; background:#17202d; color:#eaf0f7; font:12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .settings-actions { display:flex; gap:8px; flex-wrap:wrap; }
+    .settings-actions button { min-height:36px; }
+    .mock-actions { padding:0 18px 16px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .mock-label { color:var(--muted); font-size:12px; }
+    #status { min-height:20px; margin:0 18px 14px; color:var(--muted); font-size:13px; }
+    #status.error { color:var(--red); }
+    #status.success { color:var(--green); }
+    .empty { padding:32px 16px; color:var(--muted); text-align:center; }
+    .mobile-cards,.mobile-nav { display:none; }
+    .offer-list { margin-top:12px; display:grid; gap:8px; }
+    .offer-chip { display:flex; justify-content:space-between; gap:8px; padding:8px 10px; border:1px solid var(--line); border-radius:6px; font-size:13px; }
+    .offer-chip button { border:0; color:var(--red); background:none; font-weight:700; }
+    dialog { width:min(560px, calc(100% - 28px)); max-height:90vh; overflow:auto; padding:0; border:1px solid var(--line); border-radius:12px; box-shadow:0 18px 60px #17202d40; }
+    dialog::backdrop { background:#17202d66; }
+    .dialog-head { display:flex; align-items:center; justify-content:space-between; padding:16px 18px; border-bottom:1px solid var(--line); }
+    .dialog-head h2 { margin:0; font-size:20px; }
+    .dialog-body { padding:16px 18px 18px; }
+    .dialog-close { border:0; background:none; font-size:24px; }
+    .mobile-nav { position:fixed; left:0; right:0; bottom:0; z-index:5; justify-content:space-around; padding:8px 8px calc(8px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:#ffffffed; backdrop-filter:blur(8px); }
+    .mobile-nav button { min-width:90px; display:grid; gap:1px; justify-items:center; border:0; color:var(--muted); background:none; font-size:11px; }
+    .mobile-nav button span { font-size:19px; }
+    .mobile-nav button.active { color:var(--blue); font-weight:700; }
+    .mobile-results { display:none; }
+    @media (max-width:800px) { .workspace { grid-template-columns:1fr; } main { width:min(680px, calc(100% - 24px)); margin-top:20px; } .topbar { padding:0 14px; } }
+    @media (max-width:600px) {
+      body { padding-bottom:72px; }
+      main { width:100%; margin:0 auto; }
+      .topbar { height:52px; padding:0 14px; font-size:16px; }
+      .page-heading { padding:20px 16px 15px; margin:0; }
+      .page-heading h1 { font-size:26px; }
+      .subtitle { font-size:14px; }
+      .workspace { display:block; }
+      .panel { border-left:0; border-right:0; border-radius:0; }
+      .offer-panel { display:block; }
+      .results-panel { display:none; }
+      body.show-results .offer-panel { display:none; }
+      body.show-results .results-panel { display:block; }
+      .form-grid { grid-template-columns:1fr; }
+      .field.wide { grid-column:auto; }
+      .panel-head { padding:15px 16px 10px; }
+      .form-body { padding:0 16px 16px; }
+      .table-wrap { display:none; }
+      .mobile-cards { display:grid; gap:9px; padding:0 14px 14px; }
+      .mobile-offer { display:grid; grid-template-columns:42px minmax(0,1fr) 110px; gap:10px; align-items:center; padding:10px; border:1px solid var(--line); border-radius:7px; }
+      .mobile-rank { display:grid; place-items:center; align-self:stretch; border-right:1px solid var(--line); font-size:23px; }
+      .mobile-details strong { display:block; }
+      .mobile-details span { display:block; color:var(--muted); font-size:12px; }
+      .mobile-score { font-size:19px; font-weight:750; white-space:nowrap; }
+      .mobile-score small { font-size:11px; color:var(--muted); font-weight:500; }
+      .results-head { align-items:center; }
+      .results-head .panel-head { padding:15px 16px; }
+      .results-actions { padding-right:12px; }
+      .mobile-nav { display:flex; }
+      #status { margin-left:16px; margin-right:16px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar"><span class="brand-icon" aria-hidden="true">▤</span><span>Job Offer Evaluation Tool</span></header>
+  <main>
+    <section class="page-heading">
+      <h1>Job Offer Evaluation Tool</h1>
+      <p class="subtitle">Compare offers across what matters.</p>
+    </section>
+    <div class="workspace">
+      <section class="panel offer-panel" id="offerPanel">
+        <div class="panel-head"><h2>1. Enter Offer Details</h2><p>Input the details for a job offer.</p></div>
+        <form id="offerForm" class="form-body">
+          <div class="form-grid">
+            <div class="field wide"><label for="company">Company name</label><input id="company" name="Company_name" required maxlength="100" placeholder="e.g., Northstar Tech"></div>
+            <div class="field"><label for="role">Role type</label><select id="role" name="Role"><option value="full">Full-time</option><option value="part">Part-time</option></select></div>
+            <div class="field"><label for="remote">Remote policy</label><select id="remote" name="Remote_policy"><option value="remote">Fully remote</option><option value="hybrid">Hybrid</option><option value="onsite">On-site</option></select></div>
+            <div class="field"><label for="base">Base salary (annual)</label><div class="currency-wrap"><span>$</span><input id="base" name="Base_pay" type="number" min="0" step="1" placeholder="120000"></div></div>
+            <div class="field"><label for="bonus">Annual bonus (target)</label><div class="currency-wrap"><span>$</span><input id="bonus" name="Bonus" type="number" min="0" step="1" placeholder="20000"></div></div>
+            <div class="field"><label for="equity">Equity (estimated annual value)</label><div class="currency-wrap"><span>$</span><input id="equity" name="equity" type="number" min="0" step="1" placeholder="30000"></div><small>Shown in the comparison; not included in the current score.</small></div>
+            <div class="field"><label for="benefits">Benefits package</label><select id="benefits" name="benefits_level"><option value="excellent">Excellent</option><option value="good">Good</option><option value="basic">Basic</option><option value="none">Not offered</option></select><small>For scoring, this maps to health coverage: offered or not offered.</small></div>
+            <div class="field"><label for="pto">PTO days per year</label><input id="pto" name="PTO_days" type="number" min="0" step="1" placeholder="20"></div>
+          </div>
+          <div class="form-actions"><button class="primary" type="submit" id="saveOfferButton">Add / Update Offer</button><button class="secondary" type="button" id="clearFormButton">Clear</button></div>
+          <div class="info-box"><strong>Enter up to 10 offers.</strong> All details are optional except company name. Equity and benefits detail are shown for context; only the six supported scoring fields affect the score.</div>
+          <div id="offerList" class="offer-list" aria-live="polite"></div>
+        </form>
+      </section>
+
+      <section class="panel results-panel" id="resultsPanel">
+        <div class="results-head">
+          <div class="panel-head"><h2>2. Offer Comparison</h2><p>Side-by-side comparison of your offers.</p></div>
+          <div class="results-actions"><button type="button" class="icon-button" id="sortButton" title="Sort by score">↕ Sort</button></div>
+        </div>
+        <div id="comparisonContent"><div class="empty">Add offers to see your comparison.</div></div>
+        <div id="status" role="status" aria-live="polite"></div>
+        <div class="mock-actions"><button type="button" class="secondary" id="mockButton">Preview with sample scores</button><button type="button" class="primary" id="compareButton">Compare offers</button><span class="mock-label">Sample scores are for testing the interface.</span></div>
+        <div class="mock-actions" style="padding-top:0"><button type="button" class="secondary" id="weightsToggle">⚙ Customize Weights &amp; Settings</button></div>
+        <section id="weightSettings" class="weight-settings" aria-label="Customize priority weights">
+          <h2>Customize Priority Weights</h2>
+          <p class="subtitle">Adjust what matters most. The weights stay at 100% and update the JSON immediately.</p>
+          <div id="weightControls"></div>
+          <div class="weight-summary"><span>Total weight</span><span id="weightTotal">100%</span></div>
+          <p id="weightMessage" role="status" aria-live="polite">Your weights are saved in this browser.</p>
+          <div class="settings-actions"><button type="button" class="secondary" id="resetWeights">Reset defaults</button><button type="button" class="secondary" id="closeWeights">Done</button></div>
+          <h3>Weight JSON</h3><pre id="weightJson" class="weight-json"></pre>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <nav class="mobile-nav" aria-label="Main navigation">
+    <button type="button" class="active" data-view="offers"><span>＋</span>Enter Offers</button>
+    <button type="button" data-view="results"><span>✓</span>Results</button>
+    <button type="button" id="aboutButton"><span>ⓘ</span>About Scoring</button>
+  </nav>
+
+  <dialog id="aboutDialog">
+    <div class="dialog-head"><h2>About Scoring</h2><button class="dialog-close" id="aboutClose" aria-label="Close">×</button></div>
+    <div class="dialog-body">
+      <p>Each offer is evaluated using your selected weights. The six scored factors are base salary, target bonus, health coverage, PTO, role type, and remote policy.</p>
+      <ul><li>Salary is capped at $150,000 for normalization.</li><li>Bonus is capped at $25,000.</li><li>PTO is capped at 25 days.</li><li>Equity and benefit quality are displayed for comparison but are not scored by the current scoring engine.</li></ul>
+      <p>Changing your weights changes their influence on each offer's score.</p>
+    </div>
+  </dialog>
+
+  <script>
+  (() => {
+    "use strict";
+    const API_URL = "http://localhost:8000/api/compare";
+    const OFFER_STORAGE = "jobOfferComparisonOffers";
+    const WEIGHT_STORAGE = "jobOfferPriorityWeights";
+    const DEFAULTS = { Base_pay:40, Bonus:15, Health_coverage:15, PTO_days:10, Role:10, Remote_policy:10 };
+    const LABELS = { Base_pay:"Base salary", Bonus:"Annual bonus", Health_coverage:"Health coverage", PTO_days:"PTO days", Role:"Role type", Remote_policy:"Remote policy" };
+    let weights = loadWeights();
+    let offers = loadOffers();
+    let editingId = null;
+    let sortDescending = true;
+    let lastResults = [];
+    const $ = (id) => document.getElementById(id);
+    const money = (n) => "$" + Number(n || 0).toLocaleString("en-US");
+    const escapeHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+    function validWeights(obj) {
+      return Object.keys(DEFAULTS).every((k) => Number.isFinite(obj[k]) && obj[k] >= 0) &&
+        Object.keys(obj).length === Object.keys(DEFAULTS).length &&
+        Object.values(obj).reduce((a, b) => a + b, 0) === 100;
+    }
+    function loadWeights(){try{const v=JSON.parse(localStorage.getItem(WEIGHT_STORAGE));if(v&&validWeights(v))return {...v};}catch(_){}return {...DEFAULTS};}
+    function loadOffers(){try{const v=JSON.parse(localStorage.getItem(OFFER_STORAGE));if(Array.isArray(v))return v;}catch(_){}return [];}
+    function persistOffers(){localStorage.setItem(OFFER_STORAGE,JSON.stringify(offers));}
+    function setStatus(text,type=""){const el=$("status");el.textContent=text;el.className=type;}
+    function weightMessage(text,type=""){const el=$("weightMessage");el.textContent=text;el.className=type;}
+    function formOffer(){const fd=new FormData($("offerForm"));return {id:editingId||crypto.randomUUID(),Company_name:fd.get("Company_name").trim(),Role:fd.get("Role"),Remote_policy:fd.get("Remote_policy"),Base_pay:fd.get("Base_pay")===""?null:Number(fd.get("Base_pay")),Bonus:fd.get("Bonus")===""?null:Number(fd.get("Bonus")),equity:fd.get("equity")===""?null:Number(fd.get("equity")),benefits_level:fd.get("benefits_level"),Health_coverage:fd.get("benefits_level")!=="none",PTO_days:fd.get("PTO_days")===""?null:Number(fd.get("PTO_days"))};}
+    function renderOfferList(){const root=$("offerList");root.innerHTML=offers.map(o=>`<div class="offer-chip"><span><strong>${escapeHtml(o.Company_name)}</strong> · ${escapeHtml(o.Role||"Role not set")}</span><span><button type="button" data-edit="${o.id}">Edit</button> <button type="button" data-remove="${o.id}" aria-label="Remove ${escapeHtml(o.Company_name)}">Remove</button></span></div>`).join("");root.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>editOffer(b.dataset.edit)));root.querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>removeOffer(b.dataset.remove)));}
+    function renderComparison(results){lastResults=results;const root=$("comparisonContent");if(!results.length){root.innerHTML='<div class="empty">Add offers to see your comparison.</div>';return;}const head=`<div class="table-wrap"><table><thead><tr><th>Offer details</th>${results.map((r,i)=>`<th class="${i===0?"recommended":""}"><span class="company-name">Offer ${String.fromCharCode(65+i)}</span><span class="company-role">${escapeHtml(r.Company_name)} · ${escapeHtml(r.Role||"Role not set")}</span>${i===0?'<span class="recommended-badge">Recommended</span>':''}</th>`).join("")}</tr></thead><tbody>`;const rows=[
+      ["Base salary (annual)",o=>money(o.Base_pay)],
+      ["Annual bonus (target)",o=>money(o.Bonus)],
+      ["Equity (estimated annual value)",o=>o.equity==null?"—":money(o.equity)],
+      ["Benefits package",o=>({excellent:"Excellent",good:"Good",basic:"Basic",none:"Not offered"}[o.benefits_level]||"—")],
+      ["PTO days",o=>o.PTO_days==null?"—":`${o.PTO_days} days`],
+      ["Remote policy",o=>({remote:"Fully remote",hybrid:"Hybrid",onsite:"On-site"}[o.Remote_policy]||"—")],
+      ["Role type",o=>({full:"Full-time",part:"Part-time"}[o.Role]||"—")]
+    ];let body=rows.map(([label,get])=>`<tr><td>${label}</td>${results.map(r=>`<td>${escapeHtml(get(r.offer))}</td>`).join("")}</tr>`).join("");body+=`<tr><td><strong>Total weighted score</strong></td>${results.map((r,i)=>`<td class="score-cell ${i===0?"recommended":""}">${r.score}<small> / 100</small><div class="score-track"><span style="width:${r.score}%"></span></div></td>`).join("")}</tr><tr><td><strong>Recommended offer</strong></td>${results.map((_,i)=>`<td>${i===0?"✓ Recommended":""}</td>`).join("")}</tr></tbody></table></div>`;
+      const cards=`<div class="mobile-cards">${results.map((r,i)=>`<article class="mobile-offer ${i===0?"recommended":""}"><div class="mobile-rank">${i+1}</div><div class="mobile-details"><strong>${escapeHtml(r.Company_name)}</strong><span>${escapeHtml(r.Role||"Role not set")} · Base: ${money(r.offer.Base_pay)}</span><span>Bonus: ${money(r.offer.Bonus)} · Equity: ${r.offer.equity==null?"—":money(r.offer.equity)}</span><span>${i===0?"✓ Recommended":""}</span></div><div><div class="mobile-score">${r.score}<small> /100</small></div><div class="score-track"><span style="width:${r.score}%"></span></div></div></article>`).join("")}</div>`;root.innerHTML=head+body+cards;}
+    function editOffer(id){const o=offers.find(x=>x.id===id);if(!o)return;editingId=id;for(const [field,value] of Object.entries({company:o.Company_name,role:o.Role,remote:o.Remote_policy,base:o.Base_pay,bonus:o.Bonus,equity:o.equity,benefits:o.benefits_level,pto:o.PTO_days}))$(field).value=value??"";$("saveOfferButton").textContent="Update Offer";document.body.classList.remove("show-results");document.querySelector('[data-view="offers"]').classList.add("active");document.querySelector('[data-view="results"]').classList.remove("active");}
+    function removeOffer(id){offers=offers.filter(o=>o.id!==id);persistOffers();renderOfferList();if(lastResults.length)runMock(false);}
+    function normalize(o){return {Base_pay:Math.min(1,Math.max(0,Number(o.Base_pay||0)/150000)),Bonus:Math.min(1,Math.max(0,Number(o.Bonus||0)/25000)),Health_coverage:o.Health_coverage===true?1:0,PTO_days:Math.min(1,Math.max(0,Number(o.PTO_days||0)/25)),Role:({full:1,part:.5}[String(o.Role||"").toLowerCase()]||0),Remote_policy:({remote:1,hybrid:.75,onsite:.4}[String(o.Remote_policy||"").toLowerCase()]||0)};}
+    function scoreOffers(list){return list.map(offer=>{const normalized=normalize(offer);const parts=Object.fromEntries(Object.keys(weights).map(k=>[k,Math.round(normalized[k]*weights[k]*100)/100]));const score_float=Math.round(Object.values(parts).reduce((a,b)=>a+b,0)*100)/100;return {offer,Company_name:offer.Company_name,Role:offer.Role,score_float,score:Math.round(score_float),category_breakdown:parts,normalized_values:normalized};}).sort((a,b)=>(sortDescending?b.score_float-a.score_float:a.score_float-b.score_float)).map((x,i)=>({...x,rank:i+1}));}
+    function runMock(showMessage=true){if(!offers.length){setStatus("Add at least one offer first.","error");return;}renderComparison(scoreOffers(offers));if(showMessage)setStatus("Showing a local preview with sample scoring logic.","success");}
+    async function compareOffers(){if(!offers.length){setStatus("Add at least one offer first.","error");return;}if(!validWeights(weights)){setStatus("Weights must total exactly 100%.","error");return;}$("compareButton").disabled=true;setStatus("Comparing offers with the scoring API…");try{const payload={offers:offers.map(({id,equity,benefits_level,...apiOffer})=>apiOffer),weights};const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const body=await response.json();if(!response.ok)throw new Error(body.message||`Request failed (${response.status})`);const map=new Map(offers.map(o=>[o.Company_name,o]));const ranked=body.results.map(r=>({...r,offer:map.get(r.Company_name)||{...r,equity:null,benefits_level:r.normalized_values?.Health_coverage?"good":"none"}}));renderComparison(ranked);setStatus("Scores updated using your saved weights.","success");}catch(err){setStatus(`Could not reach the API at ${API_URL}. Try the sample preview or start the BTS-21 backend. ${err.message}`,"error");}finally{$("compareButton").disabled=false;}}
+    function renderWeightControls(){const root=$("weightControls");root.innerHTML="";for(const key of Object.keys(DEFAULTS)){const row=document.createElement("div");row.className="weight-row";row.innerHTML=`<label for="slider-${key}">${LABELS[key]}</label><input type="range" id="slider-${key}" min="0" max="100" step="1" value="${weights[key]}"><div class="weight-number"><input type="number" id="number-${key}" min="0" max="100" step="1" value="${weights[key]}" aria-label="${LABELS[key]} percentage"><span>%</span></div>`;root.append(row);row.querySelector("input[type=range]").addEventListener("input",e=>changeWeight(key,Number(e.target.value)));row.querySelector("input[type=number]").addEventListener("change",e=>{const n=Number(e.target.value);if(!Number.isInteger(n)||n<0||n>100){weightMessage("Enter a whole number from 0 to 100.","error");e.target.value=weights[key];return;}changeWeight(key,n);});}updateWeightView();}
+    function changeWeight(key,value){const others=Object.keys(weights).filter(k=>k!==key);const remaining=100-value;const total=others.reduce((s,k)=>s+weights[k],0);const next={...weights,[key]:value};if(total===0){const each=Math.floor(remaining/others.length);let extra=remaining-each*others.length;others.forEach(k=>next[k]=each+(extra-->0?1:0));}else{let used=0;others.forEach((k,i)=>{next[k]=i===others.length-1?remaining-used:Math.floor(weights[k]*remaining/total);used+=next[k];});}weights=next;localStorage.setItem(WEIGHT_STORAGE,JSON.stringify(weights));renderWeightControls();weightMessage("Weights saved and ready to send with your next comparison.","success");if(lastResults.length)renderComparison(scoreOffers(offers));}
+    function updateWeightView(){const total=Object.values(weights).reduce((a,b)=>a+b,0);$("weightTotal").textContent=`${total}%`;$("weightTotal").className=total===100?"valid":"invalid";$("weightJson").textContent=JSON.stringify(weights,null,2);}
+    $("offerForm").addEventListener("submit",e=>{e.preventDefault();if(!$("offerForm").reportValidity())return;const offer=formOffer();if(!editingId&&offers.length>=10){setStatus("You can compare up to 10 offers.","error");return;}if(editingId)offers=offers.map(o=>o.id===editingId?offer:o);else offers.push(offer);persistOffers();renderOfferList();editingId=null;$("offerForm").reset();$("role").value="full";$("remote").value="remote";$("benefits").value="excellent";$("saveOfferButton").textContent="Add / Update Offer";setStatus(`${offer.Company_name} added. Use sample preview or compare with the API.`,"success");});
+    $("clearFormButton").addEventListener("click",()=>{editingId=null;$("offerForm").reset();$("role").value="full";$("remote").value="remote";$("benefits").value="excellent";$("saveOfferButton").textContent="Add / Update Offer";});
+    $("mockButton").addEventListener("click",()=>runMock());
+    $("compareButton").addEventListener("click",compareOffers);
+    $("sortButton").addEventListener("click",()=>{sortDescending=!sortDescending;$("sortButton").textContent=sortDescending?"↕ Sort ↓":"↕ Sort ↑";if(offers.length)renderComparison(scoreOffers(offers));});
+    $("weightsToggle").addEventListener("click",()=>$("weightSettings").classList.toggle("open"));
+    $("closeWeights").addEventListener("click",()=>$("weightSettings").classList.remove("open"));
+    $("resetWeights").addEventListener("click",()=>{weights={...DEFAULTS};localStorage.removeItem(WEIGHT_STORAGE);renderWeightControls();weightMessage("Default weights restored.","success");if(lastResults.length)renderComparison(scoreOffers(offers));});
+    document.querySelectorAll(".mobile-nav [data-view]").forEach(button=>button.addEventListener("click",()=>{const results=button.dataset.view==="results";document.body.classList.toggle("show-results",results);document.querySelectorAll(".mobile-nav [data-view]").forEach(x=>x.classList.toggle("active",x===button));if(results&&offers.length)runMock(false);}));
+    $("aboutButton").addEventListener("click",()=>$("aboutDialog").showModal());
+    $("aboutClose").addEventListener("click",()=>$("aboutDialog").close());
+    renderWeightControls();renderOfferList();if(offers.length)renderComparison(scoreOffers(offers));
+  })();
+  </script>
+</body>
+</html>
