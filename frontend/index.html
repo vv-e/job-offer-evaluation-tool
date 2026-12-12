@@ -208,7 +208,11 @@
     const $ = (id) => document.getElementById(id);
     const money = (n) => "$" + Number(n || 0).toLocaleString("en-US");
     const escapeHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
-    const validWeights = (obj) => Object.keys(DEFAULTS).every((k) => Number.isFinite(obj[k]) && obj[k] >= 0) && Object.keys(obj).length === Object.keys(DEFAULTS).length && Object.values(obj).reduce((a,b)=>a+b,0) === 100;
+    function validWeights(obj) {
+      return Object.keys(DEFAULTS).every((k) => Number.isFinite(obj[k]) && obj[k] >= 0) &&
+        Object.keys(obj).length === Object.keys(DEFAULTS).length &&
+        Object.values(obj).reduce((a, b) => a + b, 0) === 100;
+    }
     function loadWeights(){try{const v=JSON.parse(localStorage.getItem(WEIGHT_STORAGE));if(v&&validWeights(v))return {...v};}catch(_){}return {...DEFAULTS};}
     function loadOffers(){try{const v=JSON.parse(localStorage.getItem(OFFER_STORAGE));if(Array.isArray(v))return v;}catch(_){}return [];}
     function persistOffers(){localStorage.setItem(OFFER_STORAGE,JSON.stringify(offers));}
