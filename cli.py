@@ -1,6 +1,7 @@
 # cli.py
 import argparse
 import json
+from pathlib import Path
 from typing import Dict, Any
 
 def format_score(offer: Dict[str, Any], score: float) -> None:
@@ -23,10 +24,24 @@ def load_offer(path: str) -> Dict[str, Any]:
         return json.load(f)
 
 def main():
-    parser = argparse.ArgumentParser(description="Local job offer scorer")
+    parser = argparse.ArgumentParser(description="Local job offer tool")
     parser.add_argument("--json", type=str, help="Path to offer JSON file")
     parser.add_argument("--score", type=float, help="Pre-calculated score (for testing formatter)")
+    parser.add_argument("--web", action="store_true", help="Open a local server to enter and compare offers")
+    parser.add_argument("--port", type=int, default=8000, help="Local web server port (default 8000)")
+    parser.add_argument("--store", type=Path, help="JSON file for the web app's saved offers")
     args = parser.parse_args()
+
+    if args.web:
+        from web_app import DEFAULT_STORE, run_web
+
+        if not 0 <= args.port <= 65535:
+            parser.error("--port must be between 0 and 65535")
+        try:
+            run_web(args.port, args.store or DEFAULT_STORE)
+        except OSError as error:
+            parser.exit(1, f"Could not start the local app: {error}\n")
+        return
 
     # For your PR you can hard-code or accept a score
     if args.score is not None:
@@ -44,7 +59,7 @@ def main():
         fake_score = 85.0
         format_score(offer, fake_score)
     else:
-        print("Provide --json path/to/offer.json or --score 85.5 for a quick demo")
+        print("Run with --web to manage offers, or use --json path/to/offer.json or --score 85.5 for a scoring demo.")
 
 if __name__ == "__main__":
     main()

@@ -13,3 +13,6 @@ class Offer:
     PTO_days: int | None
     Role: str | None
     Remote_policy: str | None
+    Equity_value: int | None = None
+    Benefits_notes: str | None = None
+    Growth_notes: str | None = None

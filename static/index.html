@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job Offer Evaluation Tool</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand"><span class="briefcase" aria-hidden="true"></span>Job Offer Evaluation Tool</div>
+      <a class="entry-link" href="#new-offer">Enter an offer <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main>
+    <section class="library" aria-labelledby="library-title">
+      <h1 id="library-title">Saved offers</h1>
+      <p class="intro">Reopen an offer to review its details, or select two or more to compare.</p>
+      <div class="library-tools">
+        <span id="offer-count"></span>
+        <button id="compare" class="secondary" type="button" disabled>Compare selected</button>
+      </div>
+      <p id="load-message" role="status">Loading offers…</p>
+      <button id="retry" class="secondary" type="button" hidden>Retry loading</button>
+      <ul id="offer-list" aria-label="Saved job offers"></ul>
+      <div id="empty" class="empty" hidden>
+        <span class="empty-mark" aria-hidden="true"></span>
+        <h2>No saved offers yet</h2>
+        <p><a href="#new-offer">Enter your first offer</a> to add it to this list.</p>
+      </div>
+    </section>
+    <section class="entry" id="new-offer" aria-labelledby="entry-title">
+      <h2 id="entry-title">New offer</h2>
+      <p class="field-guide">Fields marked * are required.</p>
+      <form id="offer-form">
+        <fieldset id="entry-fields" disabled>
+          <legend class="visually-hidden">Offer details</legend>
+          <div class="fields">
+            <label>Company name<input name="Company_name" type="text"></label>
+            <label>Employment type<select name="Role">
+              <option value="">Select type</option>
+              <option value="full">Full-time</option><option value="part">Part-time</option>
+            </select></label>
+            <label>Base salary (USD) *<input name="Base_pay" type="number" min="0" step="1" required></label>
+            <label>Bonus (USD) *<input name="Bonus" type="number" min="0" step="1" required></label>
+            <label>Equity value (USD) *<input name="Equity_value" type="number" min="0" step="1" required></label>
+            <label>Remote policy *<select name="Remote_policy" required>
+              <option value="">Select policy</option>
+              <option value="remote">Remote</option><option value="hybrid">Hybrid</option><option value="onsite">Onsite</option>
+            </select></label>
+          </div>
+          <details id="additional">
+            <summary>Additional details</summary>
+            <div class="fields">
+              <label>Health coverage<select name="Health_coverage">
+                <option value="">Unspecified</option><option value="yes">Yes</option><option value="no">No</option>
+              </select></label>
+              <label>Paid time off (days)<input name="PTO_days" type="number" min="0" step="1"></label>
+              <label class="wide">Benefits notes<textarea name="Benefits_notes" rows="2"></textarea></label>
+              <label class="wide">Growth notes<textarea name="Growth_notes" rows="2"></textarea></label>
+            </div>
+          </details>
+          <button id="save" class="primary" type="submit">Save offer</button>
+        </fieldset>
+        <p id="form-message" role="status"></p>
+      </form>
+    </section>
+  </main>
+  <dialog id="viewer" aria-labelledby="viewer-title">
+    <div class="dialog-head">
+      <h2 id="viewer-title"></h2>
+      <button id="close" type="button" class="secondary" autofocus>Close</button>
+    </div>
+    <div id="viewer-content"></div>
+  </dialog>
+</body>
+</html>
