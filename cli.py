@@ -1,6 +1,7 @@
 # cli.py
 import argparse
 import json
+from pathlib import Path
 from Offer import Offer # teammate provided code
 from scoring import calculate_score # teammate provided code
 
@@ -32,7 +33,21 @@ def main():
     parser = argparse.ArgumentParser(description="Local job offer scorer")
     parser.add_argument("--json", type=str, default="offer.json", help="Path to offer JSON file")
     parser.add_argument("--score", type=float, help="Override with a manual score (optional)")
+    parser.add_argument("--web", action="store_true", help="Start the local offer library and ranking interface")
+    parser.add_argument("--port", type=int, default=8000, help="Local web server port (default 8000)")
+    parser.add_argument("--store", type=Path, help="JSON file for saved offers")
     args = parser.parse_args()
+
+    if args.web:
+        from web_app import DEFAULT_STORE, run_web
+
+        if not 0 <= args.port <= 65535:
+            parser.error("--port must be between 0 and 65535")
+        try:
+            run_web(args.port, args.store or DEFAULT_STORE)
+        except OSError as error:
+            parser.exit(1, f"Could not start the local app: {error}\n")
+        return
 
     # Load offer
     with open(args.json, "r") as f:
@@ -42,8 +57,8 @@ def main():
     # Using our real scoring function
     if args.score is not None:
         score = args.score
-    else: # Option for manual score is given
-        score = calculate_score(offer) 
+    else:
+        score = calculate_score(offer)
 
     format_score(offer, score)
 

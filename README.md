@@ -1,42 +1,27 @@
-# job-offer-evaluation-tool
-A web app that helps users compare job offers by entering offer details, setting personal priority weights, and viewing a ranked side-by-side evaluation.
+# Job Offer Evaluation Tool
 
-## Job Offer Evaluation Interface — BTS-10
+Save job offers locally, compare their details, and rank them using your priorities.
 
-This frontend lets users enter and compare job offers, adjust priority weights, and preview scores.
+## Run the app
 
-### Features
+From the repository root with Python 3.10 or newer, run `python3 cli.py --web`. Open the address it prints (normally `http://127.0.0.1:8000`). Use `--port` to change the port or `--store /path/to/offers.json` to choose a different collection.
 
-- Enter and compare up to 10 job offers.
-- Adjust the six scoring weights: `Base_pay`, `Bonus`, `Health_coverage`, `PTO_days`, `Role`, and `Remote_policy`.
-- Keep the total weight at 100% when a weight changes.
-- Save the selected weights in the browser and display them as JSON.
-- Preview scores locally using the sample scoring logic.
+1. Enter base salary, bonus, and equity as whole-dollar amounts, then choose a remote policy. Zero is valid. Company name, employment type, health coverage, PTO, benefits notes, and growth notes are optional.
+2. Save up to 10 offers. Reopen an offer to inspect it, or select two or more for a side-by-side comparison.
+3. Open the weights and ranking view for your selection. Adjust how much base pay, bonus, health coverage, PTO, employment type, and remote policy count toward the score. The weights total 100% and are saved in this browser. Equity and notes are available for comparison. Use **Reset defaults** to restore the original weights.
 
-Equity and benefits package details appear in the comparison, but they are not included in the current score. Benefits are represented in the score as health coverage: offered or not offered.
+The default collection is `~/.local/share/job-offer-evaluation-tool/offers.json`. It uses the field names in `offer.json`, plus `Equity_value`, `Benefits_notes`, and `Growth_notes`. Opening a legacy single-offer file and saving another offer converts it to a collection.
 
-### Run the frontend
+## Score one JSON file
 
-From the project root, start the local web server:
+Run `python3 cli.py --json offer.json` to score the sample. With no arguments, the CLI uses `offer.json` in the current directory. The sample scores 68/100. To display a manual score for the same offer, add `--score 75`.
 
-```powershell
-python -m http.server 5500 --directory frontend
-```
+## Standalone frontend and API
 
-Open this address in your browser:
+The original weights frontend is also available on its own. Run `python3 -m http.server 5500 --directory frontend` and open `http://localhost:5500`. **Preview with sample scores** runs in the browser. **Compare offers** sends the offers and weights to the API on localhost port 8000. Browser data saved through this standalone frontend belongs to that browser origin.
 
-```text
-http://localhost:5500
-```
+To run the standalone FastAPI service, install `requirements.txt` into a virtual environment, then run `python -m uvicorn api:app --host 127.0.0.1 --port 8000`. If also running the integrated app, give it another port with `python3 cli.py --web --port 8001`. The API contract includes request and response examples. [API contract](API_CONTRACT.md)
 
-### Test the weights
+## Tests
 
-1. Add at least two offers.
-2. Select **Preview with sample scores**.
-3. Change a priority weight and check that the scores or ranking update.
-4. Refresh the page and confirm the selected weights remain saved.
-5. Select **Reset defaults** to restore the original weights.
-
-### API comparison
-
-The **Compare offers** button requires the BTS-21 backend API at `http://localhost:8000/api/compare`. The API is not included in this branch. Use **Preview with sample scores** to test the frontend without the backend.
+From an environment with `requirements.txt` installed, run `python -m pytest -q` for the scoring, API, and saved-offer tests.
