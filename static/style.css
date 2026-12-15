@@ -129,3 +129,10 @@ tbody th { background: var(--paper); }
   .fields { grid-template-columns: 1fr; }
   .detail-row { grid-template-columns: 1fr; gap: 2px; }
 }
+
+
+.delete-offer {
+  flex: none;
+  padding: 6px 10px;
+  color: #913927;
+}
