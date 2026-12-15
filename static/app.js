@@ -223,3 +223,32 @@ rank.addEventListener("click", () => {
 });
 document.querySelector("#close").addEventListener("click", () => viewer.close());
 loadOffers();
+
+
+const renderOffersWithDeleteButtons = renderOffers;
+renderOffers = function () {
+  renderOffersWithDeleteButtons();
+  offers.forEach((offer, index) => {
+    const remove = element("button", "Delete", "secondary delete-offer");
+    remove.type = "button";
+    remove.setAttribute("aria-label", "Delete " + offerName(index));
+    remove.addEventListener("click", async () => {
+      const name = offerName(index);
+      if (!window.confirm("Delete " + name + "? This cannot be undone.")) return;
+      remove.disabled = true;
+      try {
+        const response = await fetch("/api/offers/" + index, {method: "DELETE"});
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Unable to delete this offer.");
+        selected.clear();
+        await loadOffers();
+        message("#form-message", name + " deleted.");
+      } catch (error) {
+        remove.disabled = false;
+        message("#form-message", error.message, true);
+      }
+    });
+    list.children[index].append(remove);
+  });
+};
+
