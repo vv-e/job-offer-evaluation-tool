@@ -51,3 +51,13 @@ class LocalComparisonTests(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertEqual(error["error"], "EMPTY_OFFERS")
         self.assertEqual(error["details"]["min_allowed"], 1)
+
+
+        status, deleted = request("DELETE", "/api/offers/0")
+        self.assertEqual(status, 200)
+        self.assertEqual(deleted["Company_name"], "First")
+        status, remaining = request("GET", "/api/offers")
+        self.assertEqual(status, 200)
+        self.assertEqual([offer["Company_name"] for offer in remaining], ["Second"])
+        status, error = request("DELETE", "/api/offers/9")
+        self.assertEqual(status, 404)
