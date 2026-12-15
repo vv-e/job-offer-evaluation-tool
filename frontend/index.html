@@ -3,19 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#174339">
   <title>Job Offer Evaluation Tool</title>
   <style>
-    :root { color-scheme: light; --ink:#17202d; --muted:#606b79; --line:#d7dce3; --soft:#f5f7fa; --blue:#2457c5; --green:#19734b; --red:#b42318; }
+    :root { color-scheme: light; --ink:#1b2f29; --muted:#50635b; --line:#cbd4ca; --soft:#e8eee2; --blue:#174339; --green:#19734b; --red:#913927; --paper:#f6f7f1; }
     * { box-sizing:border-box; }
-    body { margin:0; color:var(--ink); background:#fff; font:15px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body { margin:0; color:var(--ink); background:var(--paper); font:15px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
     button,input,select { font:inherit; }
     button { cursor:pointer; }
-    .topbar { height:58px; display:flex; align-items:center; gap:12px; padding:0 max(20px, calc((100vw - 1280px)/2)); border-bottom:1px solid var(--line); font-size:18px; font-weight:700; }
-    .brand-icon { width:25px; height:29px; display:grid; place-items:center; border:1.5px solid var(--ink); border-radius:4px; font-size:17px; }
+    .topbar { height:58px; display:flex; align-items:center; gap:12px; padding:0 max(20px, calc((100vw - 1280px)/2)); border-bottom:1px solid var(--line); background:#174339; color:#f6f8ed; font-size:18px; font-weight:700; }
+    .brand { display:flex; align-items:center; gap:14px; color:#f6f8ed; font-weight:650; }
+    .briefcase { position:relative; width:30px; height:21px; flex:none; border:1.5px solid #dbe9ba; border-radius:3px; background:linear-gradient(transparent 44%, #dbe9ba 45% 51%, transparent 52%); }
+    .briefcase::before { content:""; position:absolute; width:11px; height:5px; left:7px; top:-7px; border:1.5px solid #dbe9ba; border-radius:3px 3px 0 0; }
     main { width:min(1280px, calc(100% - 36px)); margin:26px auto 60px; }
     .page-heading { margin-bottom:22px; }
-    h1 { margin:0 0 5px; font-size:clamp(25px, 3vw, 34px); letter-spacing:-.025em; }
+    h1 { margin:0 0 5px; font:500 clamp(25px, 3vw, 34px)/1.12 Georgia, serif; letter-spacing:-.025em; }
     .subtitle { margin:0; color:var(--muted); font-size:16px; }
     .workspace { display:grid; grid-template-columns:minmax(320px, .75fr) minmax(0, 1.35fr); gap:20px; align-items:start; }
     .panel { border:1px solid var(--line); border-radius:10px; background:#fff; }
@@ -28,14 +30,14 @@
     .field.wide { grid-column:1/-1; }
     .field label { display:block; margin-bottom:5px; font-weight:600; font-size:13px; }
     .field input,.field select { display:block; width:100%; height:42px; border:1px solid #b9c1ca; border-radius:6px; padding:8px 10px; color:var(--ink); background:#fff; }
-    .field input:focus,.field select:focus { outline:2px solid #a9c2ff; border-color:var(--blue); }
+    .field input:focus,.field select:focus { outline:2px solid #a9c7ad; border-color:var(--blue); }
     .field small { display:block; margin-top:4px; color:var(--muted); font-size:12px; }
     .currency-wrap { position:relative; }
     .currency-wrap span { position:absolute; left:11px; top:9px; color:var(--muted); }
     .currency-wrap input { padding-left:26px; }
     .primary,.secondary,.icon-button { min-height:40px; border-radius:6px; padding:8px 13px; font-weight:650; }
     .primary { border:1px solid var(--blue); color:#fff; background:var(--blue); }
-    .primary:hover { background:#1847a9; }
+    .primary:hover { background:#0b3027; }
     .secondary { border:1px solid #aeb7c2; color:var(--ink); background:#fff; }
     .secondary:hover { background:var(--soft); }
     .form-actions { display:flex; gap:9px; margin-top:15px; }
@@ -55,8 +57,8 @@
     .score-cell { font-size:17px; font-weight:750; white-space:nowrap; }
     .score-cell small { color:var(--muted); font-size:12px; font-weight:500; }
     .score-track { height:7px; width:100%; margin-top:6px; overflow:hidden; border:1px solid #adb6c0; border-radius:10px; background:#fff; }
-    .score-track span { display:block; height:100%; background:#7b8da7; }
-    .recommended { background:#f1f8f4; }
+    .score-track span { display:block; height:100%; background:#174339; }
+    .recommended { background:#eef1e8; }
     .recommended-badge { display:inline-block; margin-top:4px; padding:1px 6px; border-radius:12px; color:var(--green); background:#e5f5ec; font-size:10px; font-weight:700; }
     .weight-row { display:grid; grid-template-columns:minmax(125px,1fr) minmax(100px,1.5fr) 76px; gap:12px; align-items:center; padding:11px 0; border-bottom:1px solid #edf0f3; }
     .weight-row label { font-size:13px; font-weight:650; }
@@ -70,7 +72,6 @@
     #weightTotal.invalid { color:var(--red); }
     #weightMessage { min-height:20px; margin:0 0 8px; color:var(--muted); font-size:13px; }
     #weightMessage.error { color:var(--red); }
-    .weight-json { margin:8px 0 0; padding:10px; overflow:auto; border-radius:6px; background:#17202d; color:#eaf0f7; font:12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
     .settings-actions { display:flex; gap:8px; flex-wrap:wrap; }
     .settings-actions button { min-height:36px; }
     .mock-actions { padding:0 18px 16px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
@@ -130,12 +131,12 @@
     body.library-selection .workspace { grid-template-columns:minmax(0, 1fr); }
     body.library-selection .results-panel { display:block; }
     body.library-selection .offer-panel, body.library-selection .mobile-nav { display:none; }
-    #backToLibrary { color:var(--blue); margin-left:auto; font-size:14px; }
+    #backToLibrary { color:#f6f8ed; margin-left:auto; font-size:14px; }
     .detail-note { white-space:pre-wrap; overflow-wrap:anywhere; }
   </style>
 </head>
 <body>
-  <header class="topbar"><span class="brand-icon" aria-hidden="true">▤</span><span>Job Offer Evaluation Tool</span><a id="backToLibrary" href="/" hidden>Saved offers</a></header>
+  <header class="topbar"><div class="brand"><span class="briefcase" aria-hidden="true"></span><span>Job Offer Evaluation Tool</span></div><a id="backToLibrary" href="/" hidden>Saved offers</a></header>
   <main>
     <section class="page-heading">
       <h1>Job Offer Evaluation Tool</h1>
@@ -172,12 +173,11 @@
         <div class="mock-actions" style="padding-top:0"><button type="button" class="secondary" id="weightsToggle">⚙ Customize Weights &amp; Settings</button></div>
         <section id="weightSettings" class="weight-settings" aria-label="Customize priority weights">
           <h2>Customize Priority Weights</h2>
-          <p class="subtitle">Adjust what matters most. The weights stay at 100% and update the JSON immediately.</p>
+          <p class="subtitle">Adjust what matters most. The weights stay at 100% and update your scores.</p>
           <div id="weightControls"></div>
           <div class="weight-summary"><span>Total weight</span><span id="weightTotal">100%</span></div>
           <p id="weightMessage" role="status" aria-live="polite">Your weights are saved in this browser.</p>
           <div class="settings-actions"><button type="button" class="secondary" id="resetWeights">Reset defaults</button><button type="button" class="secondary" id="closeWeights">Done</button></div>
-          <h3>Weight JSON</h3><pre id="weightJson" class="weight-json"></pre>
         </section>
       </section>
     </div>

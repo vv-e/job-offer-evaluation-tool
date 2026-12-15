@@ -6,6 +6,19 @@ const librarySelection = onLocalServer && query.get("selected") === "1";
 const apiURL = onLocalServer ? "/api/compare" : "http://localhost:8000/api/compare";
 const offerStorage = "jobOfferComparisonOffers";
 const weightStorage = "jobOfferPriorityWeights";
+const clientIdKey = "jobOfferBrowserClientId";
+function getOfferClientId() {
+  let value = localStorage.getItem(clientIdKey);
+  if (!/^[a-f0-9]{32}$/.test(value || "")) {
+    const bytes = new Uint8Array(16);
+    if (window.crypto?.getRandomValues) window.crypto.getRandomValues(bytes);
+    else bytes.forEach((_, index) => { bytes[index] = Math.floor(Math.random() * 256); });
+    value = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+    localStorage.setItem(clientIdKey, value);
+  }
+  return value;
+}
+const offerRequestHeaders = {"X-Offer-Client-ID": getOfferClientId()};
 const defaults = {Base_pay: 40, Bonus: 15, Health_coverage: 15, PTO_days: 10, Role: 10, Remote_policy: 10};
 const labels = {
   Base_pay: "Base salary", Bonus: "Annual bonus", Health_coverage: "Health coverage",
@@ -300,7 +313,6 @@ function syncWeights() {
   const total = Object.values(weights).reduce((sum, value) => sum + value, 0);
   $("weightTotal").textContent = total + "%";
   $("weightTotal").className = total === 100 ? "valid" : "invalid";
-  $("weightJson").textContent = JSON.stringify(weights, null, 2);
 }
 
 function changeWeight(key, value) {
@@ -369,7 +381,7 @@ async function openLibrarySelection() {
         positions.some(value => !Number.isInteger(value) || value < 1 || value > 10)) {
       throw new Error("Select two or more saved offers in the library.");
     }
-    const response = await fetch("/api/offers", {cache: "no-store"});
+    const response = await fetch("/api/offers", {cache: "no-store", headers: offerRequestHeaders});
     const library = await response.json();
     if (!response.ok) throw new Error(library.error || "Unable to load saved offers.");
     offers = positions.map(position => {

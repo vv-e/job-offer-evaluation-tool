@@ -83,6 +83,31 @@ class OfferStoreTests(unittest.TestCase):
             self.store.add_offer(self.required)
         self.assertEqual(self.path.read_bytes(), original)
 
+    def test_delete_offer_removes_only_the_requested_offer(self):
+        first = self.store.add_offer({**self.required, "Company_name": "Amazon"})
+        second = self.store.add_offer({**self.required, "Company_name": "Google"})
+        third = self.store.add_offer({**self.required, "Company_name": "Meta"})
+
+        self.assertEqual(self.store.delete_offer(1), second)
+        self.assertEqual(self.store.list_offers(), [first, third])
+        with self.assertRaises(IndexError):
+            self.store.delete_offer(4)
+        self.assertEqual(self.store.list_offers(), [first, third])
+
+    def test_update_offer_changes_only_the_requested_offer(self):
+        first = self.store.add_offer({**self.required, "Company_name": "Amazon"})
+        second = self.store.add_offer({**self.required, "Company_name": "Google"})
+        updated = self.store.update_offer(0, {
+            **self.required, "Company_name": "Amazon Updated", "Base_pay": 175000,
+        })
+
+        self.assertEqual(updated.Company_name, "Amazon Updated")
+        self.assertEqual(updated.Base_pay, 175000)
+        self.assertEqual(self.store.list_offers(), [updated, second])
+        with self.assertRaises(IndexError):
+            self.store.update_offer(2, self.required)
+        self.assertEqual(self.store.list_offers(), [updated, second])
+
 
 class LegacyOfferTests(unittest.TestCase):
     def test_original_single_offer_file_still_loads(self):

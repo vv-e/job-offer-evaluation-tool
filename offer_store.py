@@ -68,6 +68,29 @@ class OfferStore:
             self._write_offers(offers)
         return offer
 
+    def delete_offer(self, index: int) -> Offer:
+        """Delete and return one offer by its zero-based position in the saved list."""
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with _lock_collection(self.path):
+            offers = self.list_offers()
+            if index < 0 or index >= len(offers):
+                raise IndexError("Saved offer not found.")
+            deleted = offers.pop(index)
+            self._write_offers(offers)
+        return deleted
+
+    def update_offer(self, index: int, data: dict) -> Offer:
+        """Replace one saved offer in place and return the validated replacement."""
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with _lock_collection(self.path):
+            offers = self.list_offers()
+            if index < 0 or index >= len(offers):
+                raise IndexError("Saved offer not found.")
+            updated = validate_offer(data, for_save=True)
+            offers[index] = updated
+            self._write_offers(offers)
+        return updated
+
     def _write_offers(self, offers: list[Offer]) -> None:
         # A temporary file in the same directory makes the replacement atomic.
         temp_file = tempfile.NamedTemporaryFile(
