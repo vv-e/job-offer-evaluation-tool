@@ -83,3 +83,15 @@ class OfferStore:
             os.replace(temp_path, self.path)
         finally:
             temp_path.unlink(missing_ok=True)
+
+
+    def delete_offer(self, index: int) -> Offer:
+        """Delete and return one offer by its zero-based position in the saved list."""
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with _lock_collection(self.path):
+            offers = self.list_offers()
+            if index < 0 or index >= len(offers):
+                raise IndexError("Saved offer not found.")
+            deleted = offers.pop(index)
+            self._write_offers(offers)
+        return deleted
