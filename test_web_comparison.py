@@ -51,3 +51,20 @@ class LocalComparisonTests(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertEqual(error["error"], "EMPTY_OFFERS")
         self.assertEqual(error["details"]["min_allowed"], 1)
+
+        def text(path):
+            connection = HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+            try:
+                connection.request("GET", path)
+                response = connection.getresponse()
+                self.assertEqual(response.status, 200)
+                return response.read().decode()
+            finally:
+                connection.close()
+
+        html = text("/weights")
+        source = text("/weights.js")
+        self.assertIn("rank-chart", html)
+        self.assertIn("mobile-cards", html)
+        for marker in ("category_breakdown", "normalized_values", "rankedChart", "score_float"):
+            self.assertIn(marker, source)

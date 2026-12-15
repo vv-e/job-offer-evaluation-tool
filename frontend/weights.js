@@ -144,15 +144,96 @@ if (librarySelection) {
   rows.push(["Benefits package", offer => benefitsName(offer.benefits_level)]);
 }
 
-function scoreCell(result) {
-  const score = element("div", undefined, "mobile-score");
-  score.append(String(result.score), element("small", " / 100"));
+const segmentColors = {
+  Base_pay: "#2457c5", Bonus: "#1d7a46", Health_coverage: "#0f766e",
+  PTO_days: "#b45309", Role: "#6d28d9", Remote_policy: "#be123c"
+};
+
+function roundTo(value, places) {
+  const factor = 10 ** places;
+  return Math.round((Number(value) + Number.EPSILON) * factor) / factor;
+}
+
+function scoreReadout(result, caption) {
+  const score = element("div", undefined, caption ? "mobile-score" : "score-readout");
+  const exact = Number.isFinite(result.score_float) ? roundTo(result.score_float, 2).toFixed(2) : "";
+  if (exact) score.title = "Exact score " + exact;
+  if (caption) score.append(element("span", caption, "score-caption"));
+  const value = element("div");
+  value.append(String(result.score), element("small", " / 100"));
   const track = element("div", undefined, "score-track");
   const bar = element("span");
-  bar.style.width = result.score + "%";
+  bar.style.width = Math.max(0, Math.min(100, Number(result.score) || 0)) + "%";
   track.append(bar);
-  score.append(track);
+  score.append(value, track);
   return score;
+}
+
+function breakdownOf(result) {
+  const points = result.category_breakdown || {};
+  const normalized = result.normalized_values || {};
+  return Object.keys(labels).map(key => ({
+    key, label: labels[key], points: Number(points[key] || 0), normalized: Number(normalized[key] || 0)
+  }));
+}
+
+function rankedChart(ordered) {
+  const section = element("section", undefined, "rank-chart");
+  section.setAttribute("aria-label", "Ranked scores");
+  section.append(
+    element("h3", "Ranked results"),
+    element("p", "Offers ranked by overall score. Each bar is that offer's score, split by factor.", "chart-note")
+  );
+  const legend = element("ul", undefined, "rank-legend");
+  for (const [key, label] of Object.entries(labels)) {
+    const item = element("li");
+    const swatch = element("i");
+    swatch.style.background = segmentColors[key];
+    item.append(swatch, document.createTextNode(label));
+    legend.append(item);
+  }
+  const list = element("ol", undefined, "rank-list");
+  for (const result of ordered) {
+    const offer = result.offer;
+    const title = displayName(offer);
+    const parts = breakdownOf(result);
+    const item = element("li", undefined, result.rank === 1 ? "rank-row recommended-row" : "rank-row");
+    const meta = element("div");
+    const descriptor = offer.libraryNumber ? "Saved offer " + offer.libraryNumber : roleName(offer.Role);
+    meta.append(element("span", title, "rank-name"), element("span", descriptor, "rank-role"));
+    if (result.rank === 1) meta.append(element("span", "Recommended", "recommended-badge"));
+    const stack = element("div", undefined, "stack");
+    const exact = Number.isFinite(result.score_float) ? roundTo(result.score_float, 2).toFixed(2) : String(result.score);
+    const described = parts.filter(part => part.points > 0).map(part => part.label + " " + roundTo(part.points, 2)).join(", ");
+    stack.setAttribute("role", "img");
+    stack.setAttribute("aria-label", title + ", rank " + result.rank + ", score " + exact + " of 100. " + described);
+    for (const part of parts) {
+      if (part.points <= 0) continue;
+      const segment = element("span", undefined, "segment");
+      segment.dataset.factor = part.key;
+      segment.style.width = part.points + "%";
+      segment.style.background = segmentColors[part.key];
+      segment.title = part.label + ": " + roundTo(part.points, 2) + " points";
+      stack.append(segment);
+    }
+    const factors = element("details", undefined, "factor-scores");
+    factors.append(element("summary", "Factor scores"));
+    for (const part of parts) {
+      const line = element("div", undefined, "factor-line");
+      const meter = element("div", undefined, "meter");
+      const fill = element("span");
+      const portion = Math.max(0, Math.min(1, part.normalized));
+      fill.style.width = (portion * 100) + "%";
+      meter.append(fill);
+      meter.title = part.label + " normalized " + roundTo(portion, 4);
+      line.append(element("span", part.label), meter, element("span", roundTo(portion, 2).toFixed(2)));
+      factors.append(line);
+    }
+    item.append(element("div", String(result.rank), "rank-index"), meta, stack, scoreReadout(result), factors);
+    list.append(item);
+  }
+  section.append(legend, list);
+  return section;
 }
 
 function renderComparison() {
@@ -196,31 +277,41 @@ function renderComparison() {
       details.append(element("span", "Recommended"));
     }
     head.append(heading);
-    rows.forEach(([label, valueOf], index) => {
-      const value = valueOf(offer);
-      detailRows[index].append(element("td", value, "detail-note"));
-      details.append(element("span", label + ": " + value, "detail-note"));
-    });
+    for (const [label, value] of [["Base", money(offer.Base_pay)], ["Bonus", money(offer.Bonus)], ["Equity", money(offer.Equity_value ?? offer.equity)]]) {
+      details.append(element("span", label + ": " + value));
+    }
+    rows.forEach(([, valueOf], index) => detailRows[index].append(element("td", valueOf(offer), "detail-note")));
+    const extra = element("div");
+    for (const [label, valueOf] of rows) extra.append(element("span", label + ": " + valueOf(offer), "detail-note"));
+    const more = element("details");
+    more.append(element("summary", "More details"), extra);
+    details.append(more);
     const total = totals.insertCell();
     total.className = "score-cell";
-    total.append(scoreCell(result));
-    card.append(element("div", String(result.rank), "mobile-rank"), details, scoreCell(result));
+    total.append(scoreReadout(result));
+    card.append(element("div", String(result.rank), "mobile-rank"), details, scoreReadout(result, "Total score"));
     mobile.append(card);
   }
   wrapper.append(table);
-  root.replaceChildren(wrapper, mobile);
+  root.replaceChildren(rankedChart(ordered), wrapper, mobile);
 }
 
 function sampleResults() {
-  const capped = (value, maximum) => Math.min(1, Math.max(0, Number(value || 0) / maximum));
+  const capped = (value, maximum) => roundTo(Math.min(1, Math.max(0, Number(value || 0) / maximum)), 4);
   return offers.map(offer => {
-    const normalized = {
+    const normalized_values = {
       Base_pay: capped(offer.Base_pay, 150000), Bonus: capped(offer.Bonus, 25000),
       Health_coverage: offer.Health_coverage === true ? 1 : 0, PTO_days: capped(offer.PTO_days, 25),
       Role: {full: 1, part: 0.5}[offer.Role] || 0, Remote_policy: {remote: 1, hybrid: 0.75, onsite: 0.4}[offer.Remote_policy] || 0
     };
-    const total = Object.keys(weights).reduce((sum, key) => sum + Math.round(normalized[key] * weights[key] * 100), 0) / 100;
-    return {offer, score_float: total, score: Math.round(total)};
+    const category_breakdown = {};
+    let total = 0;
+    for (const key of Object.keys(defaults)) {
+      const points = roundTo(normalized_values[key] * weights[key], 2);
+      category_breakdown[key] = points;
+      total += points;
+    }
+    return {offer, score_float: roundTo(total, 2), score: Math.round(total), category_breakdown, normalized_values};
   }).sort((a, b) => b.score_float - a.score_float).map((item, index) => ({...item, rank: index + 1}));
 }
 

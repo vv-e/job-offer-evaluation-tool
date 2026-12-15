@@ -80,6 +80,28 @@
     #status.success { color:var(--green); }
     .empty { padding:32px 16px; color:var(--muted); text-align:center; }
     .mobile-cards,.mobile-nav { display:none; }
+    .rank-chart { padding:2px 14px 12px; }
+    .rank-chart h3 { margin:0 0 4px; font-size:16px; }
+    .chart-note { margin:0 0 10px; color:var(--muted); font-size:13px; }
+    .rank-legend { display:flex; flex-wrap:wrap; gap:6px 14px; margin:0 0 12px; padding:0; list-style:none; color:var(--muted); font-size:12px; }
+    .rank-legend i { display:inline-block; width:10px; height:10px; margin-right:5px; border-radius:2px; vertical-align:-1px; }
+    .rank-list { list-style:none; margin:0; padding:0; display:grid; gap:8px; }
+    .rank-row { display:grid; grid-template-columns:28px minmax(120px,190px) minmax(140px,1fr) 84px; gap:8px 10px; align-items:center; }
+    .recommended-row { padding:6px; border-radius:7px; background:#f1f8f4; }
+    .rank-index { font-size:20px; font-weight:750; text-align:center; }
+    .rank-name { display:block; font-weight:700; }
+    .rank-role { display:block; color:var(--muted); font-size:12px; }
+    .stack { display:flex; height:14px; overflow:hidden; border:1px solid #adb6c0; border-radius:10px; background:#f7f8fa; }
+    .segment { display:block; height:100%; }
+    .score-readout,.mobile-score { font-size:17px; font-weight:750; white-space:nowrap; }
+    .rank-row .score-track { display:none; }
+    .score-readout small { color:var(--muted); font-size:12px; font-weight:500; }
+    .score-caption { display:block; color:var(--muted); font-size:11px; font-weight:500; }
+    .factor-scores { grid-column:2 / -1; }
+    .factor-scores summary,.mobile-details summary { width:fit-content; color:var(--blue); font-size:12px; cursor:pointer; }
+    .factor-line { display:grid; grid-template-columns:minmax(96px,140px) minmax(0,1fr) 36px; gap:8px; align-items:center; margin-top:6px; color:var(--muted); font-size:12px; }
+    .meter { height:7px; overflow:hidden; border:1px solid #adb6c0; border-radius:10px; background:#fff; }
+    .meter span { display:block; height:100%; background:#7b8da7; }
     .offer-list { margin-top:12px; display:grid; gap:8px; }
     .offer-chip { display:flex; justify-content:space-between; gap:8px; padding:8px 10px; border:1px solid var(--line); border-radius:6px; font-size:13px; }
     .offer-chip button { border:0; color:var(--red); background:none; font-weight:700; }
@@ -118,8 +140,15 @@
       .mobile-rank { display:grid; place-items:center; align-self:stretch; border-right:1px solid var(--line); font-size:23px; }
       .mobile-details strong { display:block; }
       .mobile-details span { display:block; color:var(--muted); font-size:12px; }
-      .mobile-score { font-size:19px; font-weight:750; white-space:nowrap; }
+      .mobile-score { font-size:19px; font-weight:750; white-space:nowrap; text-align:right; }
       .mobile-score small { font-size:11px; color:var(--muted); font-weight:500; }
+      .rank-chart { padding:4px 14px 10px; }
+      .rank-row { grid-template-columns:36px minmax(0,1fr) auto; padding:8px; }
+      .rank-index { grid-area:1 / 1; }
+      .rank-row > :nth-child(2) { grid-area:1 / 2; }
+      .rank-row > .score-readout { grid-area:1 / 3; justify-self:end; }
+      .stack { grid-area:2 / 1 / auto / -1; }
+      .factor-scores { grid-area:3 / 1 / auto / -1; }
       .results-head { align-items:center; }
       .results-head .panel-head { padding:15px 16px; }
       .results-actions { padding-right:12px; }
@@ -164,7 +193,7 @@
       <section class="panel results-panel" id="resultsPanel">
         <div class="results-head">
           <div class="panel-head"><h2 id="comparisonTitle">2. Offer Comparison</h2><p>Side-by-side comparison of your offers.</p></div>
-          <div class="results-actions"><button type="button" class="icon-button" id="sortButton" title="Sort by score">↕ Sort</button></div>
+          <div class="results-actions"><button type="button" class="icon-button" id="sortButton" title="Sort by score">↕ Sort ↓</button></div>
         </div>
         <div id="comparisonContent"><div class="empty">Add offers to see your comparison.</div></div>
         <div id="status" role="status" aria-live="polite"></div>
