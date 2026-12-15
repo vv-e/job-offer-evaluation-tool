@@ -125,3 +125,29 @@ def run_web(port=8000, store_path=DEFAULT_STORE):
             server.serve_forever()
         except KeyboardInterrupt:
             pass
+
+
+
+def _delete_offer(self):
+    if not self.local_request():
+        return
+    prefix = "/api/offers/"
+    path = urlsplit(self.path).path
+    if not path.startswith(prefix):
+        self.send_error(HTTPStatus.NOT_FOUND)
+        return
+    raw_index = path[len(prefix):]
+    if not raw_index.isdecimal():
+        self.json_response(HTTPStatus.BAD_REQUEST, {"error": "Offer index must be a non-negative integer."})
+        return
+    try:
+        offer = self.server.store.delete_offer(int(raw_index))
+    except IndexError:
+        self.json_response(HTTPStatus.NOT_FOUND, {"error": "Saved offer not found."})
+    except (OfferStoreDataError, OSError) as error:
+        self.json_response(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": f"Could not delete the offer: {error}"})
+    else:
+        self.json_response(HTTPStatus.OK, asdict(offer))
+
+
+OfferHandler.do_DELETE = _delete_offer
