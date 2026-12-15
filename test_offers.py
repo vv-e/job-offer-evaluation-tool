@@ -84,6 +84,18 @@ class OfferStoreTests(unittest.TestCase):
         self.assertEqual(self.path.read_bytes(), original)
 
 
+    def test_delete_offer_removes_only_the_requested_offer(self):
+        first = self.store.add_offer({**self.required, "Company_name": "Amazon"})
+        second = self.store.add_offer({**self.required, "Company_name": "Google"})
+        third = self.store.add_offer({**self.required, "Company_name": "Meta"})
+
+        self.assertEqual(self.store.delete_offer(1), second)
+        self.assertEqual(self.store.list_offers(), [first, third])
+        with self.assertRaises(IndexError):
+            self.store.delete_offer(2)
+        self.assertEqual(self.store.list_offers(), [first, third])
+
+
 class LegacyOfferTests(unittest.TestCase):
     def test_original_single_offer_file_still_loads(self):
         sample = Path(__file__).with_name("offer.json")
