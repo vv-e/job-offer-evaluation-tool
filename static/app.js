@@ -1,5 +1,24 @@
 "use strict";
 
+const clientIdKey = "jobOfferBrowserClientId";
+function getOfferClientId() {
+  try {
+    let value = localStorage.getItem(clientIdKey);
+    if (!/^[a-f0-9]{32}$/.test(value || "")) {
+      const bytes = new Uint8Array(16);
+      if (window.crypto?.getRandomValues) window.crypto.getRandomValues(bytes);
+      else bytes.forEach((_, index) => { bytes[index] = Math.floor(Math.random() * 256); });
+      value = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+      localStorage.setItem(clientIdKey, value);
+    }
+    return value;
+  } catch {
+    return "";
+  }
+}
+const offerClientId = getOfferClientId();
+const offerRequestHeaders = {"X-Offer-Client-ID": offerClientId};
+
 const fields = [
   ["Company_name", "Company name"], ["Role", "Employment type"],
   ["Base_pay", "Base salary"], ["Bonus", "Bonus"], ["Equity_value", "Equity value"],
@@ -16,9 +35,12 @@ const form = document.querySelector("#offer-form");
 const entryFields = document.querySelector("#entry-fields");
 const list = document.querySelector("#offer-list");
 const compare = document.querySelector("#compare");
+const deleteSelected = document.querySelector("#delete-selected");
+const selectionActions = document.querySelector(".selection-actions");
 const rank = document.querySelector("#rank");
 const viewer = document.querySelector("#viewer");
 const content = document.querySelector("#viewer-content");
+const editOfferButton = document.querySelector("#edit-offer");
 const retry = document.querySelector("#retry");
 const submit = document.querySelector("#save");
 const numberFormat = new Intl.NumberFormat();
@@ -29,6 +51,7 @@ const selected = new Set();
 let offers = [];
 let loaded = false;
 let saving = false;
+let viewingIndex = null;
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -58,11 +81,13 @@ function offerName(index) {
 
 function showDialog(title, node) {
   document.querySelector("#viewer-title").textContent = title;
+  editOfferButton.hidden = true;
   content.replaceChildren(node);
-  viewer.showModal();
+  if (!viewer.open) viewer.showModal();
 }
 
 function showOffer(index) {
+  viewingIndex = index;
   const details = element("dl", undefined, "detail-list");
   for (const [key, label] of fields) {
     const row = element("div", undefined, "detail-row");
@@ -70,6 +95,103 @@ function showOffer(index) {
     details.append(row);
   }
   showDialog(offerName(index), details);
+  editOfferButton.hidden = false;
+}
+
+function buildOfferEditor(index) {
+  const offer = offers[index];
+  const editor = element("form", undefined, "edit-form");
+  const grid = element("div", undefined, "fields");
+  const specs = [
+    ["Company_name", "Company name", "text"],
+    ["Role", "Employment type", "select", [["", "Unspecified"], ["full", "Full-time"], ["part", "Part-time"]]],
+    ["Base_pay", "Base salary (USD) *", "number", null, true],
+    ["Bonus", "Bonus (USD) *", "number", null, true],
+    ["Equity_value", "Equity value (USD) *", "number", null, true],
+    ["Remote_policy", "Remote policy *", "select", [["", "Unspecified"], ["remote", "Remote"], ["hybrid", "Hybrid"], ["onsite", "Onsite"]], true],
+    ["Health_coverage", "Health coverage", "select", [["", "Unspecified"], ["yes", "Yes"], ["no", "No"]]],
+    ["PTO_days", "Paid time off (days)", "number"],
+    ["Benefits_notes", "Benefits notes", "textarea", null, false, true],
+    ["Growth_notes", "Growth notes", "textarea", null, false, true]
+  ];
+  for (const [key, title, type, options, required, wide] of specs) {
+    const label = element("label", title);
+    if (wide) label.className = "wide";
+    let control;
+    if (type === "select") {
+      control = element("select");
+      for (const [value, text] of options) {
+        const option = element("option", text);
+        option.value = value;
+        control.append(option);
+      }
+    } else if (type === "textarea") {
+      control = element("textarea");
+      control.rows = 2;
+    } else {
+      control = element("input");
+      control.type = type;
+      if (type === "number") { control.min = "0"; control.step = "1"; }
+    }
+    control.name = key;
+    if (required) control.required = true;
+    const value = offer[key];
+    control.value = key === "Health_coverage" ? (value === true ? "yes" : value === false ? "no" : "") : value ?? "";
+    label.append(control);
+    grid.append(label);
+  }
+  const actions = element("div", undefined, "form-actions");
+  const cancel = element("button", "Cancel", "secondary");
+  cancel.type = "button";
+  cancel.addEventListener("click", () => showOffer(index));
+  const save = element("button", "Save changes", "primary");
+  save.type = "submit";
+  actions.append(cancel, save);
+  editor.append(grid, actions);
+  editor.addEventListener("input", event => event.target.setCustomValidity(""));
+  editor.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!editor.reportValidity() || saving) return;
+    const updated = {};
+    for (const [key] of fields) {
+      const control = editor.elements.namedItem(key);
+      const value = control.value.trim();
+      if (value === "") updated[key] = null;
+      else if (control.type === "number") {
+        const number = control.valueAsNumber;
+        if (!Number.isSafeInteger(number) || number < 0) {
+          control.setCustomValidity("Enter a whole number of zero or more.");
+          control.reportValidity();
+          return;
+        }
+        updated[key] = number;
+      } else if (key === "Health_coverage") updated[key] = value === "yes";
+      else updated[key] = value;
+    }
+    save.disabled = true;
+    try {
+      const response = await fetch(`/api/offers/${index}`, {
+        method: "PUT", headers: {"Content-Type": "application/json", ...offerRequestHeaders}, body: JSON.stringify(updated)
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Unable to update this offer.");
+      offers[index] = result;
+      renderOffers();
+      showOffer(index);
+      message("#load-message", `${offerName(index)} updated.`);
+    } catch (error) {
+      save.disabled = false;
+      message("#load-message", error.message, true);
+    }
+  });
+  return editor;
+}
+
+function editCurrentOffer() {
+  if (viewingIndex === null) return;
+  editOfferButton.hidden = true;
+  document.querySelector("#viewer-title").textContent = `Edit ${offerName(viewingIndex)}`;
+  content.replaceChildren(buildOfferEditor(viewingIndex));
 }
 
 function showComparison() {
@@ -101,6 +223,10 @@ function showComparison() {
 
 function updateControls() {
   entryFields.disabled = !loaded || saving || offers.length >= maximum;
+  selectionActions.hidden = selected.size === 0;
+  deleteSelected.hidden = selected.size === 0;
+  deleteSelected.disabled = selected.size === 0;
+  compare.hidden = selected.size === 0;
   compare.disabled = selected.size < 2;
   rank.disabled = selected.size < 2;
   compare.textContent = selected.size ? `Compare selected (${selected.size})` : "Compare selected";
@@ -146,7 +272,7 @@ function renderOffers() {
 async function loadOffers() {
   retry.hidden = true;
   try {
-    const response = await fetch("/api/offers", {cache: "no-store"});
+    const response = await fetch("/api/offers", {cache: "no-store", headers: offerRequestHeaders});
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Unable to load saved offers.");
     offers = data;
@@ -193,7 +319,7 @@ form.addEventListener("submit", async event => {
   message("#form-message", "");
   try {
     const response = await fetch("/api/offers", {
-      method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(data)
+      method: "POST", headers: {"Content-Type": "application/json", ...offerRequestHeaders}, body: JSON.stringify(data)
     });
     const result = await response.json();
     if (!response.ok) {
@@ -221,5 +347,30 @@ rank.addEventListener("click", () => {
   }
   window.location.assign("/weights?" + query);
 });
+deleteSelected.addEventListener("click", async () => {
+  const indices = [...selected].sort((a, b) => b - a);
+  if (!indices.length) return;
+  const count = indices.length;
+  const noun = count === 1 ? "offer" : "offers";
+  if (!window.confirm(`Delete ${count} selected ${noun}? This cannot be undone.`)) return;
+  deleteSelected.disabled = true;
+  compare.disabled = true;
+  rank.disabled = true;
+  try {
+    for (const index of indices) {
+      const response = await fetch(`/api/offers/${index}`, {method: "DELETE", headers: offerRequestHeaders});
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Unable to delete the selected offer.");
+    }
+    selected.clear();
+    await loadOffers();
+    message("#load-message", `${count} ${noun} deleted.`);
+  } catch (error) {
+    selected.clear();
+    await loadOffers();
+    message("#load-message", error.message, true);
+  }
+});
+editOfferButton.addEventListener("click", editCurrentOffer);
 document.querySelector("#close").addEventListener("click", () => viewer.close());
 loadOffers();

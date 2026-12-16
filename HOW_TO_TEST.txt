@@ -1,0 +1,23 @@
+LOCAL TESTING ONLY — NO PULL REQUEST CREATED
+
+SAVED OFFERS ARE PER BROWSER
+Each browser profile has its own saved-offer list. The first browser opened after this update receives the existing saved offers; other browsers and devices start with an empty list. Use the same browser and address on each device to keep each list consistent. This separates normal use across devices; it is not a login system.
+
+DESKTOP TEST
+1. Extract this ZIP into the root of your existing job-offer-evaluation-tool folder.
+2. Allow Windows to replace the listed files.
+3. From the project folder, run: python -m unittest -v test_offers test_web_comparison
+4. Start the app: python cli.py --web
+5. Open the local address printed by the app.
+6. On Saved offers, click an offer to open its details. Use the pencil button at the top of the dialog to edit its values, then select Save changes.
+7. Check one offer. Delete selected should appear. Compare selected appears and becomes enabled after checking at least two offers.
+
+PHONE TEST ON THE SAME WI-FI
+1. Connect your phone and computer to the same private Wi-Fi network.
+2. Double-click start_job_offer_tool_on_wifi.bat in the project folder.
+3. If Windows Firewall asks, allow access on private networks only.
+4. In the terminal, find the line beginning "Phone access (same Wi-Fi)" and open that address on your phone. If no address is printed, run ipconfig in PowerShell and use the computer's IPv4 address with port 8000, for example http://192.168.1.25:8000.
+5. Keep the computer awake and leave the app running while you use it on your phone. Press Ctrl+C in the terminal to stop it.
+
+The Wi-Fi launcher makes the app available to devices on your private local network. Do not use it on public or untrusted Wi-Fi. There is no sign-in, so another device on that network could deliberately imitate a browser ID.
+Deleting an offer cannot be undone; use test offers if you do not want to remove real saved data.

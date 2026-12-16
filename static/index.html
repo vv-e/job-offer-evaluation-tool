@@ -21,7 +21,8 @@
       <div class="library-tools">
         <span id="offer-count"></span>
         <div class="selection-actions">
-          <button id="compare" class="secondary" type="button" disabled>Compare selected</button>
+          <button id="delete-selected" class="secondary danger-action" type="button" hidden disabled>Delete selected</button>
+          <button id="compare" class="secondary" type="button" hidden disabled>Compare selected</button>
           <button id="rank" class="secondary" type="button" disabled>Rank selected</button>
         </div>
       </div>
@@ -74,7 +75,10 @@
   <dialog id="viewer" aria-labelledby="viewer-title">
     <div class="dialog-head">
       <h2 id="viewer-title"></h2>
-      <button id="close" type="button" class="secondary" autofocus>Close</button>
+      <div class="dialog-actions">
+        <button id="edit-offer" type="button" class="secondary edit-button" aria-label="Edit offer" title="Edit offer" hidden>✎</button>
+        <button id="close" type="button" class="secondary" autofocus>Close</button>
+      </div>
     </div>
     <div id="viewer-content"></div>
   </dialog>
